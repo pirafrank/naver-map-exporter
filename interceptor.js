@@ -20,7 +20,7 @@
         url,
         data
       },
-      "*"
+      window.location.origin
     );
   }
 

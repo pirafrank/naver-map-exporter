@@ -21,6 +21,19 @@ Instead of scraping the DOM, the extension passively intercepts NAVER Map's JSON
 - Exports **KML 2.2** with proper XML escaping and `longitude,latitude,0` coordinate order
 - Includes a **Clear Buffer** button for switching between multiple lists without refreshing
 
+## Browser Compatibility
+
+This is a **Manifest V3** extension using `content_scripts` with `world: "MAIN"`:
+
+| Browser | Supported | Notes |
+| --- | --- | --- |
+| **Google Chrome** | ✅ Yes | Recommended (tested) |
+| **Microsoft Edge** | ✅ Yes | Load unpacked via `edge://extensions` |
+| **Brave** | ✅ Yes | Load unpacked via `brave://extensions` |
+| **Vivaldi / Opera / Arc** | ✅ Yes | Chromium-based; load unpacked via extensions page |
+| **Firefox** | ⚠️ Not tested | Requires Firefox 128+ (`world: "MAIN"`) and minor manifest adjustments |
+| **Safari** | ❌ No | Requires conversion via Xcode (`safari-web-extension-converter`) |
+
 ## Installation
 
 1. Open `chrome://extensions` in Chrome.
@@ -53,3 +66,13 @@ If **0 places** are detected:
 1. Open DevTools (`F12` → **Network** → **Fetch/XHR**) on the bookmark list page.
 2. Find the request returning the bookmark items and add a matching URL substring to `TARGET_SUBSTRINGS` in [interceptor.js](interceptor.js).
 3. Inspect the response JSON keys and update the mapping in [popup.js](popup.js) if NAVER uses different field names than `px`/`py`/`name`.
+
+## Privacy & Disclaimer
+
+All processing happens locally in your browser—no data is collected, transmitted, or sold. See [PRIVACY.md](PRIVACY.md) for details.
+
+This is an unofficial extension and is not affiliated with or endorsed by NAVER Corp.
+
+## License
+
+MIT

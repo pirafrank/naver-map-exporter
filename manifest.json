@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "NAVER Map Bookmark Exporter",
+  "name": "Bookmark Exporter for NAVER Map",
   "version": "1.0.0",
+  "author": "pirafrank",
   "description": "Exports saved locations from NAVER Map bookmark lists as CSV or KML by passively capturing JSON API responses.",
   "permissions": [
     "activeTab",
@@ -42,7 +43,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "NAVER Map Bookmark Exporter",
+    "default_title": "Bookmark Exporter for NAVER Map",
     "default_icon": {
       "16": "icons/toolbar16.png",
       "32": "icons/toolbar32.png",

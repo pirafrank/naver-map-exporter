@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate manifest.json and referenced files
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
+          assert manifest.get("manifest_version") == 3, "manifest_version must be 3"
+          for field in ("name", "version", "description"):
+              assert manifest.get(field), f"Missing required field: {field}"
+
+          referenced = set()
+          for script in manifest.get("content_scripts", []):
+              referenced.update(script.get("js", []))
+              referenced.update(script.get("css", []))
+
+          action = manifest.get("action", {})
+          if action.get("default_popup"):
+              referenced.add(action["default_popup"])
+          referenced.update(action.get("default_icon", {}).values())
+          referenced.update(manifest.get("icons", {}).values())
+
+          missing = sorted(path for path in referenced if not Path(path).is_file())
+          assert not missing, f"Missing files referenced in manifest.json: {missing}"
+          print(f"manifest.json OK ({len(referenced)} referenced files verified)")
+          EOF
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check interceptor.js
+          node --check content.js
+          node --check popup.js
+
+      - name: Smoke-test CSV and KML generation
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const vm = require("vm");
+
+          const src = fs.readFileSync("popup.js", "utf8");
+          const noop = () => {};
+          const elements = new Map();
+          const makeEl = () => ({
+            textContent: "",
+            className: "",
+            disabled: false,
+            addEventListener: noop
+          });
+
+          const context = {
+            document: {
+              getElementById: (id) => {
+                if (!elements.has(id)) elements.set(id, makeEl());
+                return elements.get(id);
+              }
+            },
+            chrome: {
+              tabs: { query: noop, sendMessage: noop },
+              runtime: { lastError: null },
+              downloads: { download: noop }
+            },
+            Blob: class { constructor(parts, opts) { this.parts = parts; this.opts = opts; } },
+            URL: { createObjectURL: () => "blob:test", revokeObjectURL: noop },
+            setTimeout: noop,
+            console
+          };
+
+          const exposed = src.replace(
+            /\n\s*loadBookmarks\(\);\s*\n\}\)\(\);\s*$/,
+            "\n  globalThis.__ext = { extractPlacesFromCaptures, buildCsv, buildKml, escapeXml, formatCoord };\n})();\n"
+          );
+          vm.runInNewContext(exposed, context);
+          const { extractPlacesFromCaptures, buildCsv, buildKml } = context.__ext;
+
+          const captures = [
+            {
+              data: {
+                items: [
+                  { name: "경복궁", py: 37.579617, px: 126.977041, address: "서울 종로구", memo: "Nice\x0Bpalace & garden" },
+                  { name: "경복궁", lat: "37.579617", lng: "126.977041" },
+                  { name: "Bad", py: 999, px: 127.0 }
+                ]
+              }
+            }
+          ];
+
+          const places = extractPlacesFromCaptures(captures);
+          if (places.length !== 1) throw new Error(`Expected 1 deduplicated place, got ${places.length}`);
+
+          const csv = buildCsv(places);
+          if (!csv.startsWith("\uFEFF")) throw new Error("CSV missing UTF-8 BOM");
+          if (!csv.includes("경복궁")) throw new Error("CSV missing Hangul name");
+
+          const kml = buildKml(places);
+          if (kml.includes("\x0B")) throw new Error("KML contains illegal control character");
+          if (!kml.includes("<coordinates>126.977041,37.579617,0</coordinates>")) {
+            throw new Error("KML coordinates order/format mismatch");
+          }
+
+          fs.writeFileSync("/tmp/test-output.kml", kml, "utf8");
+          console.log("CSV & KML smoke test passed");
+          EOF
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('/tmp/test-output.kml'); print('KML XML well-formed')"
