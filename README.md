@@ -4,6 +4,12 @@
 
 <h1 align="center">NAVER Map Bookmark Exporter</h1>
 
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/bookmark-exporter-for-nav/kjekgombdcgbflojbfcckedkhknhoajk">
+    <img src="https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Extension-1a73e8?style=for-the-badge&logo=google-chrome&logoColor=white" alt="Get it on the Chrome Web Store" />
+  </a>
+</p>
+
 A lightweight Manifest V3 Chrome extension that exports saved locations from NAVER Map bookmark lists (including private lists when signed in and shared `naver.me` links) to **CSV** (UTF-8 with BOM for Google My Maps / Excel) or **KML** (for Google Earth / OsmAnd / Organic Maps).
 
 Instead of scraping the DOM, the extension passively intercepts NAVER Map's JSON API responses (`fetch` and `XMLHttpRequest`) and extracts, validates, and deduplicates places from the captured payloads.
